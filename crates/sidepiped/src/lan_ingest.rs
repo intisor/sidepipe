@@ -46,7 +46,12 @@ fn handle_conn(db: &mut SidepipeDb, mut stream: TcpStream) -> Result<()> {
             }
         }
         if buf.len() > 8 * 1024 * 1024 {
-            write_json(&mut stream, 413, "Payload Too Large", &json!({"ok": false, "error": "body too large"}))?;
+            write_json(
+                &mut stream,
+                413,
+                "Payload Too Large",
+                &json!({"ok": false, "error": "body too large"}),
+            )?;
             return Ok(());
         }
     }
@@ -62,22 +67,44 @@ fn handle_conn(db: &mut SidepipeDb, mut stream: TcpStream) -> Result<()> {
     let path = parts.next().unwrap_or("");
 
     if method == "GET" && path == "/health" {
-        return write_json(&mut stream, 200, "OK", &json!({"ok": true, "service": "sidepiped", "version": env!("CARGO_PKG_VERSION")}));
+        return write_json(
+            &mut stream,
+            200,
+            "OK",
+            &json!({"ok": true, "service": "sidepiped", "version": env!("CARGO_PKG_VERSION")}),
+        );
     }
 
     if method == "POST" && path == "/v1/ingest" {
         let auth_token = parse_bearer_token(&headers_str);
         let Some(token) = auth_token else {
-            return write_json(&mut stream, 401, "Unauthorized", &json!({"ok": false, "error": "missing bearer token"}));
+            return write_json(
+                &mut stream,
+                401,
+                "Unauthorized",
+                &json!({"ok": false, "error": "missing bearer token"}),
+            );
         };
         let Some(_scope) = db.verify_acl_token(&token)? else {
-            return write_json(&mut stream, 403, "Forbidden", &json!({"ok": false, "error": "invalid or revoked token"}));
+            return write_json(
+                &mut stream,
+                403,
+                "Forbidden",
+                &json!({"ok": false, "error": "invalid or revoked token"}),
+            );
         };
 
         let body_bytes = &buf[end + 4..];
         let payload: Value = match serde_json::from_slice(body_bytes) {
             Ok(v) => v,
-            Err(e) => return write_json(&mut stream, 400, "Bad Request", &json!({"ok": false, "error": format!("invalid json: {e}")})),
+            Err(e) => {
+                return write_json(
+                    &mut stream,
+                    400,
+                    "Bad Request",
+                    &json!({"ok": false, "error": format!("invalid json: {e}")}),
+                )
+            }
         };
 
         let device_id = payload
@@ -104,9 +131,23 @@ fn handle_conn(db: &mut SidepipeDb, mut stream: TcpStream) -> Result<()> {
         let events: Vec<NormalizedEvent> = match payload.get("events").cloned() {
             Some(ev_val) => match serde_json::from_value(ev_val) {
                 Ok(list) => list,
-                Err(e) => return write_json(&mut stream, 400, "Bad Request", &json!({"ok": false, "error": format!("invalid events: {e}")})),
+                Err(e) => {
+                    return write_json(
+                        &mut stream,
+                        400,
+                        "Bad Request",
+                        &json!({"ok": false, "error": format!("invalid events: {e}")}),
+                    )
+                }
             },
-            None => return write_json(&mut stream, 400, "Bad Request", &json!({"ok": false, "error": "missing events array"})),
+            None => {
+                return write_json(
+                    &mut stream,
+                    400,
+                    "Bad Request",
+                    &json!({"ok": false, "error": "missing events array"}),
+                )
+            }
         };
 
         // Ensure device row exists so FK constraints pass cleanly
@@ -137,7 +178,12 @@ fn handle_conn(db: &mut SidepipeDb, mut stream: TcpStream) -> Result<()> {
         );
     }
 
-    write_json(&mut stream, 404, "Not Found", &json!({"ok": false, "error": "not found"}))
+    write_json(
+        &mut stream,
+        404,
+        "Not Found",
+        &json!({"ok": false, "error": "not found"}),
+    )
 }
 
 fn find_header_end(buf: &[u8]) -> Option<usize> {
@@ -161,7 +207,10 @@ fn parse_bearer_token(headers: &str) -> Option<String> {
         if let Some((k, v)) = line.split_once(':') {
             if k.trim().eq_ignore_ascii_case("authorization") {
                 let val = v.trim();
-                if let Some(tok) = val.strip_prefix("Bearer ").or_else(|| val.strip_prefix("bearer ")) {
+                if let Some(tok) = val
+                    .strip_prefix("Bearer ")
+                    .or_else(|| val.strip_prefix("bearer "))
+                {
                     let t = tok.trim();
                     if !t.is_empty() {
                         return Some(t.to_string());

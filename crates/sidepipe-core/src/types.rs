@@ -123,9 +123,7 @@ impl AclScope {
 
     pub fn allows_source(&self, source_id: &str) -> bool {
         self.allowed_sources.iter().any(|pattern| {
-            pattern == "*"
-                || source_id == pattern
-                || source_id.starts_with(&format!("{pattern}."))
+            pattern == "*" || source_id == pattern || source_id.starts_with(&format!("{pattern}."))
         })
     }
 }

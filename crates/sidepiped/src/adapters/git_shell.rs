@@ -1,13 +1,14 @@
 use anyhow::Result;
 use serde_json::{json, Value};
-use sidepipe_core::{now_ms, sha256_hex, AdapterEmitBatch, EventType, NormalizedEvent, RetentionTier};
+use sidepipe_core::{
+    now_ms, sha256_hex, AdapterEmitBatch, EventType, NormalizedEvent, RetentionTier,
+};
 use std::path::{Path, PathBuf};
 
 pub fn default_powershell_history_path() -> Option<PathBuf> {
     std::env::var("APPDATA").ok().map(|appdata| {
-        PathBuf::from(appdata).join(
-            "Microsoft\\Windows\\PowerShell\\PSReadLine\\ConsoleHost_history.txt",
-        )
+        PathBuf::from(appdata)
+            .join("Microsoft\\Windows\\PowerShell\\PSReadLine\\ConsoleHost_history.txt")
     })
 }
 
@@ -57,7 +58,8 @@ pub fn collect_powershell_history(
             continue;
         }
         let occurred_at = if is_initial {
-            let offset_ms = (total.saturating_sub(1).saturating_sub(idx) as i64).saturating_mul(1000);
+            let offset_ms =
+                (total.saturating_sub(1).saturating_sub(idx) as i64).saturating_mul(1000);
             mtime_ms.saturating_sub(offset_ms)
         } else {
             now
@@ -122,7 +124,11 @@ pub fn collect_git_reflog(
         .get("last_line")
         .and_then(|v| v.as_u64())
         .unwrap_or(0) as usize;
-    let start = if prev_line <= lines.len() { prev_line } else { 0 };
+    let start = if prev_line <= lines.len() {
+        prev_line
+    } else {
+        0
+    };
     let repo_str = repo_root.to_string_lossy().to_string();
 
     let mut events = Vec::new();

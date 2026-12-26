@@ -36,8 +36,9 @@ impl SqliteSnapshot {
         }
 
         let temp_dir = std::env::temp_dir().join(format!("sidepipe-snap-{}", Uuid::new_v4()));
-        std::fs::create_dir_all(&temp_dir)
-            .with_context(|| format!("failed to create temp snapshot dir {}", temp_dir.display()))?;
+        std::fs::create_dir_all(&temp_dir).with_context(|| {
+            format!("failed to create temp snapshot dir {}", temp_dir.display())
+        })?;
 
         let db_name = source_db
             .file_name()
@@ -68,7 +69,12 @@ impl SqliteSnapshot {
             &self.db_copy,
             OpenFlags::SQLITE_OPEN_READ_ONLY | OpenFlags::SQLITE_OPEN_NO_MUTEX,
         )
-        .with_context(|| format!("failed to open snapshot read-only: {}", self.db_copy.display()))?;
+        .with_context(|| {
+            format!(
+                "failed to open snapshot read-only: {}",
+                self.db_copy.display()
+            )
+        })?;
         Ok(conn)
     }
 }

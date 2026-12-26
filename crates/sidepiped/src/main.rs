@@ -12,7 +12,11 @@ use std::path::{Path, PathBuf};
 use std::time::{Duration, UNIX_EPOCH};
 
 #[derive(Parser)]
-#[command(name = "sidepiped", version, about = "Sidepipe local-first context daemon (v0.1)")]
+#[command(
+    name = "sidepiped",
+    version,
+    about = "Sidepipe local-first context daemon (v0.1)"
+)]
 struct Cli {
     /// Path to the Sidepipe SQLite database.
     #[arg(long, global = true)]
@@ -210,9 +214,7 @@ enum TokenCommands {
     /// List registered ACL tokens (hashes never printed).
     List,
     /// Revoke an ACL token by label or token_id (takes effect immediately).
-    Revoke {
-        label_or_id: String,
-    },
+    Revoke { label_or_id: String },
 }
 
 fn default_db_path() -> PathBuf {
@@ -340,7 +342,11 @@ fn main() -> Result<()> {
             }
             TokenCommands::List => {
                 for (id, label, types, sources, lookback, revoked_at) in db.list_acl_tokens()? {
-                    let status = if revoked_at.is_some() { "REVOKED" } else { "ACTIVE" };
+                    let status = if revoked_at.is_some() {
+                        "REVOKED"
+                    } else {
+                        "ACTIVE"
+                    };
                     println!("{status}  {label} ({id})  types={types}  sources={sources}  lookback_h={lookback:?}");
                 }
             }
@@ -496,9 +502,14 @@ fn main() -> Result<()> {
             let cs_cfg = contextsync::default_config_path();
             if cs_cfg.exists() {
                 if let Ok(cfg) = contextsync::load_config(&cs_cfg) {
-                    println!("Relay       : {} (mailbox={})", cfg.relay_url, cfg.mailbox_id);
+                    println!(
+                        "Relay       : {} (mailbox={})",
+                        cfg.relay_url, cfg.mailbox_id
+                    );
                     match contextsync::pull_and_ingest(&mut db, &cfg) {
-                        Ok((b, i, d, r)) => println!("Relay pull  : OK (blobs={b} inserted={i} dropped={d} redacted={r})"),
+                        Ok((b, i, d, r)) => println!(
+                            "Relay pull  : OK (blobs={b} inserted={i} dropped={d} redacted={r})"
+                        ),
                         Err(e) => println!("Relay pull  : ERR ({e})"),
                     }
                 }
@@ -625,7 +636,9 @@ fn run_ingest_cycle(
 
     // 0. Defender-friendly JSONL inbox (always safe, never touches browser User Data)
     let inbox_dir = adapters::jsonl_inbox::default_inbox_dir();
-    if let Ok((batch, files)) = adapters::jsonl_inbox::collect_jsonl_inbox("jsonl_inbox.default", &inbox_dir) {
+    if let Ok((batch, files)) =
+        adapters::jsonl_inbox::collect_jsonl_inbox("jsonl_inbox.default", &inbox_dir)
+    {
         if files > 0 || !batch.events.is_empty() {
             let s = db.ingest_batch(device_id, &batch)?;
             println!(
@@ -641,7 +654,11 @@ fn run_ingest_cycle(
     // 1. Chromium History (skipped completely when `--inbox-only` is set)
     let mut chromium_targets: Vec<(String, String, PathBuf)> = Vec::new();
     if let Some(p) = chromium {
-        chromium_targets.push(("chromium.history.custom".into(), "chromium".into(), p.to_path_buf()));
+        chromium_targets.push((
+            "chromium.history.custom".into(),
+            "chromium".into(),
+            p.to_path_buf(),
+        ));
     } else if !skip_chromium_auto {
         for (browser, path) in adapters::chromium::default_chromium_history_paths() {
             if path.exists() {
@@ -663,7 +680,9 @@ fn run_ingest_cycle(
             }
         }
         let cursor = db.get_cursor(&source_id)?;
-        match adapters::chromium::collect_chromium_history(&source_id, &browser, &path, &cursor, 500) {
+        match adapters::chromium::collect_chromium_history(
+            &source_id, &browser, &path, &cursor, 500,
+        ) {
             Ok(batch) => {
                 let s = db.ingest_batch(device_id, &batch)?;
                 println!(
@@ -703,7 +722,9 @@ fn run_ingest_cycle(
             if changed {
                 let source_id = "git_shell.powershell";
                 let cursor = db.get_cursor(source_id)?;
-                match adapters::git_shell::collect_powershell_history(source_id, &path, &cursor, 250) {
+                match adapters::git_shell::collect_powershell_history(
+                    source_id, &path, &cursor, 250,
+                ) {
                     Ok(batch) => {
                         let s = db.ingest_batch(device_id, &batch)?;
                         println!(

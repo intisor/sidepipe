@@ -108,7 +108,10 @@ pub fn merge_entities(conn: &mut Connection, from_id: &str, into_id: &str) -> Re
     Ok(moved_events)
 }
 
-pub fn list_entities(conn: &Connection, limit: usize) -> Result<Vec<(String, String, String, i64)>> {
+pub fn list_entities(
+    conn: &Connection,
+    limit: usize,
+) -> Result<Vec<(String, String, String, i64)>> {
     let mut stmt = conn.prepare(
         "SELECT e.entity_id, e.canonical_name, e.entity_type,
                 (SELECT COUNT(*) FROM events ev WHERE ev.entity_id = e.entity_id) AS cnt

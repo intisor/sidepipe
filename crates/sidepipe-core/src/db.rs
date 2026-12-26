@@ -104,7 +104,9 @@ impl SidepipeDb {
             )
             .optional()?;
         match raw {
-            Some(s) => Ok(serde_json::from_str(&s).unwrap_or_else(|_| Value::Object(Default::default()))),
+            Some(s) => {
+                Ok(serde_json::from_str(&s).unwrap_or_else(|_| Value::Object(Default::default())))
+            }
             None => Ok(Value::Object(Default::default())),
         }
     }
@@ -120,7 +122,11 @@ impl SidepipeDb {
     }
 
     /// Runs Noise Gate -> Pre-Ingestion Scrubber -> TTL calculation -> idempotent SQLite write.
-    pub fn ingest_batch(&mut self, device_id: &str, batch: &AdapterEmitBatch) -> Result<IngestStats> {
+    pub fn ingest_batch(
+        &mut self,
+        device_id: &str,
+        batch: &AdapterEmitBatch,
+    ) -> Result<IngestStats> {
         self.ensure_source(&batch.source_id, &batch.adapter_id, "0.1.0", device_id)?;
         let blacklist = self.list_domain_blacklist()?;
         let mut stats = IngestStats {
@@ -318,7 +324,10 @@ impl SidepipeDb {
         if hits.len() < target_limit {
             let tokens: Vec<String> = query
                 .split_whitespace()
-                .map(|w| w.trim_matches(|c: char| !c.is_alphanumeric()).to_ascii_lowercase())
+                .map(|w| {
+                    w.trim_matches(|c: char| !c.is_alphanumeric())
+                        .to_ascii_lowercase()
+                })
                 .filter(|w| w.len() >= 3)
                 .collect();
             if !tokens.is_empty() {
@@ -475,14 +484,23 @@ impl SidepipeDb {
         }))
     }
 
-    pub fn list_acl_tokens(&self) -> Result<Vec<(String, String, String, String, Option<i64>, Option<i64>)>> {
+    pub fn list_acl_tokens(
+        &self,
+    ) -> Result<Vec<(String, String, String, String, Option<i64>, Option<i64>)>> {
         let mut stmt = self.conn.prepare(
             "SELECT token_id, label, allowed_types_json, allowed_sources_json, max_lookback_hours, revoked_at
              FROM acl_tokens
              ORDER BY created_at DESC",
         )?;
         let rows = stmt.query_map([], |r| {
-            Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?, r.get(4)?, r.get(5)?))
+            Ok((
+                r.get(0)?,
+                r.get(1)?,
+                r.get(2)?,
+                r.get(3)?,
+                r.get(4)?,
+                r.get(5)?,
+            ))
         })?;
         let mut out = Vec::new();
         for r in rows {
@@ -501,9 +519,10 @@ impl SidepipeDb {
 
     pub fn panic_wipe_recent(&self, minutes: i64) -> Result<usize> {
         let cutoff = now_ms() - minutes.max(1).saturating_mul(60 * 1000);
-        let deleted = self
-            .conn
-            .execute("DELETE FROM events WHERE occurred_at >= ?1", params![cutoff])?;
+        let deleted = self.conn.execute(
+            "DELETE FROM events WHERE occurred_at >= ?1",
+            params![cutoff],
+        )?;
         self.prune_empty_sessions()?;
         Ok(deleted)
     }
@@ -584,17 +603,37 @@ impl SidepipeDb {
 
     /// Returns detailed scrubbed events inside a specific session, filtered by `scope`.
     pub fn get_session_detail(&self, session_id: &str, scope: &AclScope) -> Result<Value> {
-        let session_meta: Option<(String, String, i64, i64, Option<String>, Option<String>, i64)> = self
+        let session_meta: Option<(
+            String,
+            String,
+            i64,
+            i64,
+            Option<String>,
+            Option<String>,
+            i64,
+        )> = self
             .conn
             .query_row(
                 "SELECT COALESCE(title, 'Session'), COALESCE(summary, ''), started_at, ended_at,
                         primary_workspace, primary_domain, event_count
                  FROM sessions WHERE session_id = ?1",
                 params![session_id],
-                |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?, r.get(4)?, r.get(5)?, r.get(6)?)),
+                |r| {
+                    Ok((
+                        r.get(0)?,
+                        r.get(1)?,
+                        r.get(2)?,
+                        r.get(3)?,
+                        r.get(4)?,
+                        r.get(5)?,
+                        r.get(6)?,
+                    ))
+                },
             )
             .optional()?;
-        let Some((title, summary, started_at, ended_at, workspace, domain, event_count)) = session_meta else {
+        let Some((title, summary, started_at, ended_at, workspace, domain, event_count)) =
+            session_meta
+        else {
             return Ok(serde_json::json!({ "found": false }));
         };
 
@@ -618,7 +657,8 @@ impl SidepipeDb {
 
         let mut events_out = Vec::new();
         for r in rows {
-            let (event_id, event_type, source_id, occurred_at, ev_title, search_text, payload_str) = r?;
+            let (event_id, event_type, source_id, occurred_at, ev_title, search_text, payload_str) =
+                r?;
             if !scope.allowed_types.iter().any(|t| t == &event_type) {
                 continue;
             }
@@ -709,9 +749,7 @@ impl SidepipeDb {
              GROUP BY d.device_id, d.platform
              ORDER BY latest DESC",
         )?;
-        let rows = stmt.query_map([], |r| {
-            Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?))
-        })?;
+        let rows = stmt.query_map([], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?)))?;
         let mut out = Vec::new();
         for r in rows {
             out.push(r?);
@@ -784,16 +822,15 @@ impl SidepipeDb {
     }
 
     fn session_visible_to_scope(&self, session_id: &str, scope: &AclScope) -> Result<bool> {
-        let mut stmt = self.conn.prepare(
-            "SELECT DISTINCT event_type, source_id FROM events WHERE session_id = ?1",
-        )?;
+        let mut stmt = self
+            .conn
+            .prepare("SELECT DISTINCT event_type, source_id FROM events WHERE session_id = ?1")?;
         let rows = stmt.query_map(params![session_id], |r| {
             Ok((r.get::<_, String>(0)?, r.get::<_, String>(1)?))
         })?;
         for r in rows {
             let (ev_type, source_id) = r?;
-            if scope.allowed_types.iter().any(|t| t == &ev_type)
-                && scope.allows_source(&source_id)
+            if scope.allowed_types.iter().any(|t| t == &ev_type) && scope.allows_source(&source_id)
             {
                 return Ok(true);
             }
@@ -820,7 +857,8 @@ mod tests {
     #[test]
     fn ingest_scrubs_and_enforces_acl_scope() {
         let mut db = SidepipeDb::open_in_memory().unwrap();
-        db.ensure_local_device("dev-1", "test-pc", "windows").unwrap();
+        db.ensure_local_device("dev-1", "test-pc", "windows")
+            .unwrap();
         let ts = now_ms();
         let batch = AdapterEmitBatch {
             contract_version: "adapter-v1".into(),
@@ -835,7 +873,9 @@ mod tests {
                     event_type: EventType::Artifact,
                     occurred_at: ts,
                     title: "feat: add snapshot reader".into(),
-                    search_text: "debugging sqlite wal snapshot with sk-abcdefghijklmnopqrstuvwxyz12345".into(),
+                    search_text:
+                        "debugging sqlite wal snapshot with sk-abcdefghijklmnopqrstuvwxyz12345"
+                            .into(),
                     retention_hint: None,
                     entity_hints: vec![],
                     payload: json!({"artifact_kind": "git_commit"}),
@@ -864,13 +904,16 @@ mod tests {
         let hits = db.search_context("snapshot", None, 10, &scope).unwrap();
         assert_eq!(hits.len(), 1);
         assert_eq!(hits[0].event_type, "artifact");
-        assert!(!hits[0].snippet.contains("sk-abcdefghijklmnopqrstuvwxyz12345"));
+        assert!(!hits[0]
+            .snippet
+            .contains("sk-abcdefghijklmnopqrstuvwxyz12345"));
     }
 
     #[test]
     fn stitches_related_events_and_purges_expired() {
         let mut db = SidepipeDb::open_in_memory().unwrap();
-        db.ensure_local_device("dev-1", "test-pc", "windows").unwrap();
+        db.ensure_local_device("dev-1", "test-pc", "windows")
+            .unwrap();
         let ts = now_ms();
         let old_ts = ts - (10 * 24 * 60 * 60 * 1000); // 10 days ago (past 7d ephemeral TTL)
         let batch = AdapterEmitBatch {
@@ -938,7 +981,8 @@ mod tests {
     #[test]
     fn ingest_extracts_commitment_and_revokes_token() {
         let mut db = SidepipeDb::open_in_memory().unwrap();
-        db.ensure_local_device("dev-1", "test-pc", "windows").unwrap();
+        db.ensure_local_device("dev-1", "test-pc", "windows")
+            .unwrap();
         let ts = now_ms();
         let batch = AdapterEmitBatch {
             contract_version: "adapter-v1".into(),
@@ -974,7 +1018,8 @@ mod tests {
     #[test]
     fn resolves_entities_merges_and_fires_csv_trigger() {
         let mut db = SidepipeDb::open_in_memory().unwrap();
-        db.ensure_local_device("dev-1", "test-pc", "windows").unwrap();
+        db.ensure_local_device("dev-1", "test-pc", "windows")
+            .unwrap();
         let csv_path = std::env::temp_dir().join(format!("sidepipe_trg_{}.csv", Uuid::new_v4()));
         db.add_trigger(
             "bank_alerts",

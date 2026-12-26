@@ -25,7 +25,11 @@ impl CommitmentExtractor {
         }
     }
 
-    pub fn extract(&self, source_event_id: &str, event: &NormalizedEvent) -> Option<NormalizedEvent> {
+    pub fn extract(
+        &self,
+        source_event_id: &str,
+        event: &NormalizedEvent,
+    ) -> Option<NormalizedEvent> {
         if !matches!(event.event_type, EventType::Message | EventType::Action) {
             return None;
         }

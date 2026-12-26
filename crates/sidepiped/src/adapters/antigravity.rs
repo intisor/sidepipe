@@ -1,7 +1,9 @@
 use crate::snapshot::SqliteSnapshot;
 use anyhow::Result;
 use serde_json::{json, Value};
-use sidepipe_core::{now_ms, sha256_hex, AdapterEmitBatch, EventType, NormalizedEvent, RetentionTier};
+use sidepipe_core::{
+    now_ms, sha256_hex, AdapterEmitBatch, EventType, NormalizedEvent, RetentionTier,
+};
 use std::path::{Path, PathBuf};
 
 pub fn default_antigravity_summaries_db() -> Option<PathBuf> {
@@ -74,14 +76,27 @@ pub fn collect_antigravity_summaries(
         fetched.push(r?);
     }
 
-    for (conv_id, title, preview, step_count, last_modified_time, workspace_uris, status, project_id) in fetched {
+    for (
+        conv_id,
+        title,
+        preview,
+        step_count,
+        last_modified_time,
+        workspace_uris,
+        status,
+        project_id,
+    ) in fetched
+    {
         if last_modified_time.as_str() > max_mod.as_str() {
             max_mod = last_modified_time.clone();
         }
         let occurred_at = parse_iso_like_ms(&last_modified_time).unwrap_or_else(now_ms);
         let workspace_path = extract_first_workspace_path(&workspace_uris);
         let display_title = if title.trim().is_empty() {
-            format!("Antigravity conversation {}", &conv_id[..conv_id.len().min(8)])
+            format!(
+                "Antigravity conversation {}",
+                &conv_id[..conv_id.len().min(8)]
+            )
         } else {
             title.trim().to_string()
         };
@@ -90,11 +105,7 @@ pub fn collect_antigravity_summaries(
         let (user_excerpt, agent_excerpt) = fetch_conversation_excerpt(&conn, &conv_id);
         let snippet: String = preview.chars().take(600).collect();
         let deep_description = if !user_excerpt.is_empty() || !agent_excerpt.is_empty() {
-            format!(
-                "Asked: {} | Built/Outcome: {}",
-                user_excerpt,
-                agent_excerpt
-            )
+            format!("Asked: {} | Built/Outcome: {}", user_excerpt, agent_excerpt)
         } else {
             snippet.clone()
         };

@@ -190,7 +190,11 @@ pub fn passes_luhn(raw: &str) -> bool {
     for &d in digits.iter().rev() {
         let val = if double {
             let x = d * 2;
-            if x > 9 { x - 9 } else { x }
+            if x > 9 {
+                x - 9
+            } else {
+                x
+            }
         } else {
             d
         };
@@ -207,9 +211,8 @@ mod tests {
     #[test]
     fn redacts_secrets_and_otps() {
         let scrubber = Scrubber::new();
-        let (out, count) = scrubber.scrub_text(
-            "Using key sk-abcdefghijklmnopqrstuvwxyz12345 and OTP code is 482910",
-        );
+        let (out, count) = scrubber
+            .scrub_text("Using key sk-abcdefghijklmnopqrstuvwxyz12345 and OTP code is 482910");
         assert!(out.contains("[REDACTED_API_KEY]"), "got: {out}");
         assert!(out.contains("[REDACTED_OTP]"), "got: {out}");
         assert!(!out.contains("482910"));
@@ -239,8 +242,8 @@ mod tests {
     #[test]
     fn redacts_url_access_token_param() {
         let scrubber = Scrubber::new();
-        let (out, count) =
-            scrubber.scrub_text("https://api.example.com/v1?access_token=my_super_secret_12345&page=1");
+        let (out, count) = scrubber
+            .scrub_text("https://api.example.com/v1?access_token=my_super_secret_12345&page=1");
         assert!(out.contains("access_token=[REDACTED_SECRET]"), "got: {out}");
         assert!(!out.contains("my_super_secret_12345"));
         assert!(count >= 1);

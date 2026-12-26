@@ -166,7 +166,10 @@ pub fn run_stdio_mcp(db: &SidepipeDb, token: Option<&str>) -> Result<()> {
     Ok(())
 }
 
-fn resolve_live_scope(db: &SidepipeDb, token: Option<&str>) -> std::result::Result<AclScope, String> {
+fn resolve_live_scope(
+    db: &SidepipeDb,
+    token: Option<&str>,
+) -> std::result::Result<AclScope, String> {
     match token {
         Some(t) => db
             .verify_acl_token(t)
@@ -178,7 +181,10 @@ fn resolve_live_scope(db: &SidepipeDb, token: Option<&str>) -> std::result::Resu
 
 fn handle_tool_call(db: &SidepipeDb, scope: &AclScope, id: &Value, params: &Value) -> Value {
     let tool = params.get("name").and_then(|v| v.as_str()).unwrap_or("");
-    let args = params.get("arguments").cloned().unwrap_or_else(|| json!({}));
+    let args = params
+        .get("arguments")
+        .cloned()
+        .unwrap_or_else(|| json!({}));
 
     let result = match tool {
         "search_context" => {
@@ -215,7 +221,10 @@ fn handle_tool_call(db: &SidepipeDb, scope: &AclScope, id: &Value, params: &Valu
                 .map(|results| json!({ "results": results }))
         }
         "get_session_detail" => {
-            let sid = args.get("session_id").and_then(|v| v.as_str()).unwrap_or("");
+            let sid = args
+                .get("session_id")
+                .and_then(|v| v.as_str())
+                .unwrap_or("");
             db.get_session_detail(sid, scope)
         }
         "get_daily_brief" => {

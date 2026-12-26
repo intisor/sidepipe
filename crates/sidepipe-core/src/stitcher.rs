@@ -107,7 +107,11 @@ pub fn stitch_unstitched_events(conn: &mut Connection, window_ms: i64) -> Result
                     "SELECT session_id, ended_at FROM sessions
                      WHERE primary_domain = ?1 AND ended_at >= ?2 AND ended_at <= ?3
                      ORDER BY ended_at DESC LIMIT 1",
-                    params![dom, ev.occurred_at.saturating_sub(window_ms), ev.occurred_at],
+                    params![
+                        dom,
+                        ev.occurred_at.saturating_sub(window_ms),
+                        ev.occurred_at
+                    ],
                     |r| Ok((r.get::<_, String>(0)?, r.get::<_, i64>(1)?)),
                 );
                 if let Ok(found) = row {
@@ -172,8 +176,11 @@ pub fn stitch_unstitched_events(conn: &mut Connection, window_ms: i64) -> Result
         let ended_at = cluster.last().unwrap().occurred_at;
         let primary_workspace = most_common(cluster.iter().filter_map(|e| e.workspace.as_deref()));
         let primary_domain = most_common(cluster.iter().filter_map(|e| e.domain.as_deref()));
-        let title =
-            build_session_title(&cluster, primary_workspace.as_deref(), primary_domain.as_deref());
+        let title = build_session_title(
+            &cluster,
+            primary_workspace.as_deref(),
+            primary_domain.as_deref(),
+        );
         let summary = build_session_summary(&cluster);
 
         tx.execute(
@@ -218,10 +225,7 @@ fn has_affinity(cluster: &[&UnstitchedEvent], candidate: &UnstitchedEvent) -> bo
         }
     }
 
-    let domains: HashSet<&str> = cluster
-        .iter()
-        .filter_map(|e| e.domain.as_deref())
-        .collect();
+    let domains: HashSet<&str> = cluster.iter().filter_map(|e| e.domain.as_deref()).collect();
     if let Some(dom) = candidate.domain.as_deref() {
         if domains.contains(dom) {
             return true;

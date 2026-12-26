@@ -128,7 +128,11 @@ pub fn collect_chromium_history(
             dedup_key,
             event_type: EventType::Visit,
             occurred_at,
-            title: if title.is_empty() { domain.clone() } else { title },
+            title: if title.is_empty() {
+                domain.clone()
+            } else {
+                title
+            },
             search_text,
             retention_hint: None,
             entity_hints: vec![],
@@ -161,14 +165,8 @@ fn chrome_us_to_unix_ms(chrome_us: i64) -> i64 {
 }
 
 fn extract_domain(url: &str) -> String {
-    let without_scheme = url
-        .split_once("://")
-        .map(|(_, rest)| rest)
-        .unwrap_or(url);
-    let host_port = without_scheme
-        .split(['/', '?', '#'])
-        .next()
-        .unwrap_or("");
+    let without_scheme = url.split_once("://").map(|(_, rest)| rest).unwrap_or(url);
+    let host_port = without_scheme.split(['/', '?', '#']).next().unwrap_or("");
     let host = host_port.split(':').next().unwrap_or("");
     host.to_ascii_lowercase()
 }

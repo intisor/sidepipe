@@ -23,7 +23,9 @@ pub struct RelayConfig {
 
 pub fn default_config_path() -> PathBuf {
     if let Ok(local) = std::env::var("LOCALAPPDATA") {
-        PathBuf::from(local).join("Sidepipe").join("contextsync.json")
+        PathBuf::from(local)
+            .join("Sidepipe")
+            .join("contextsync.json")
     } else {
         PathBuf::from(".sidepipe").join("contextsync.json")
     }
@@ -48,19 +50,30 @@ pub fn generate_and_save_pairing(relay_url: &str, cfg_path: &Path) -> Result<Rel
 }
 
 pub fn load_config(cfg_path: &Path) -> Result<RelayConfig> {
-    let raw = std::fs::read_to_string(cfg_path)
-        .with_context(|| format!("contextsync config not found at {} — run `sidepiped pair` first", cfg_path.display()))?;
+    let raw = std::fs::read_to_string(cfg_path).with_context(|| {
+        format!(
+            "contextsync config not found at {} — run `sidepiped pair` first",
+            cfg_path.display()
+        )
+    })?;
     Ok(serde_json::from_str(&raw)?)
 }
 
 /// Pulls opaque encrypted blobs from contextsync, decrypts locally with AES-256-GCM,
 /// ingests through Sidepipe's scrubber/noise gate/stitcher, and ACKs deleted blobs.
-pub fn pull_and_ingest(db: &mut SidepipeDb, cfg: &RelayConfig) -> Result<(usize, usize, usize, usize)> {
+pub fn pull_and_ingest(
+    db: &mut SidepipeDb,
+    cfg: &RelayConfig,
+) -> Result<(usize, usize, usize, usize)> {
     let pull_url = format!("{}/v1/pull", cfg.relay_url.trim_end_matches('/'));
     let raw = curl_json("GET", &pull_url, cfg, None)?;
-    let resp: Value = serde_json::from_str(&raw).context("invalid JSON from contextsync /v1/pull")?;
+    let resp: Value =
+        serde_json::from_str(&raw).context("invalid JSON from contextsync /v1/pull")?;
     if !resp.get("ok").and_then(|v| v.as_bool()).unwrap_or(false) {
-        let err = resp.get("error").and_then(|v| v.as_str()).unwrap_or("unknown");
+        let err = resp
+            .get("error")
+            .and_then(|v| v.as_str())
+            .unwrap_or("unknown");
         // Mailbox not yet registered (no pushes yet) is a normal empty state.
         if err == "mailbox not found" {
             return Ok((0, 0, 0, 0));
@@ -158,7 +171,12 @@ pub fn pull_and_ingest(db: &mut SidepipeDb, cfg: &RelayConfig) -> Result<(usize,
         let _ = curl_json("POST", &ack_url, cfg, Some(&ack_body));
     }
 
-    Ok((acked_ids.len(), inserted_total, dropped_total, redactions_total))
+    Ok((
+        acked_ids.len(),
+        inserted_total,
+        dropped_total,
+        redactions_total,
+    ))
 }
 
 fn curl_json(method: &str, url: &str, cfg: &RelayConfig, body: Option<&str>) -> Result<String> {

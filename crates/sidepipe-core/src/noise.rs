@@ -24,7 +24,15 @@ const OAUTH_MARKERS: &[&str] = &[
 ];
 
 const ROUTINE_COMMANDS: &[&str] = &[
-    "ls", "dir", "cd", "pwd", "cls", "clear", "exit", "history", "git status",
+    "ls",
+    "dir",
+    "cd",
+    "pwd",
+    "cls",
+    "clear",
+    "exit",
+    "history",
+    "git status",
 ];
 
 const ANDROID_BOILERPLATE: &[&str] = &[
@@ -101,9 +109,7 @@ pub fn evaluate_noise(event: &NormalizedEvent, domain_blacklist: &[String]) -> N
         }
         EventType::Message => {
             let text = event.search_text.to_ascii_lowercase();
-            if ANDROID_BOILERPLATE.iter().any(|m| text.contains(m))
-                || is_chat_summary_stub(&text)
-            {
+            if ANDROID_BOILERPLATE.iter().any(|m| text.contains(m)) || is_chat_summary_stub(&text) {
                 return NoiseDecision::Drop("android_boilerplate");
             }
             NoiseDecision::Keep(event.retention_hint.unwrap_or(RetentionTier::Standard))
@@ -143,7 +149,10 @@ mod tests {
             entity_hints: vec![],
             payload: json!({"url": "https://example.com/oauth/callback?code=abc", "domain": "example.com"}),
         };
-        assert_eq!(evaluate_noise(&ev, &[]), NoiseDecision::Drop("oauth_bounce"));
+        assert_eq!(
+            evaluate_noise(&ev, &[]),
+            NoiseDecision::Drop("oauth_bounce")
+        );
     }
 
     #[test]
@@ -176,6 +185,9 @@ mod tests {
             entity_hints: vec![],
             payload: json!({"platform": "com.whatsapp", "direction": "inbound", "snippet": "321 messages from 9 chats"}),
         };
-        assert_eq!(evaluate_noise(&stub, &[]), NoiseDecision::Drop("android_boilerplate"));
+        assert_eq!(
+            evaluate_noise(&stub, &[]),
+            NoiseDecision::Drop("android_boilerplate")
+        );
     }
 }

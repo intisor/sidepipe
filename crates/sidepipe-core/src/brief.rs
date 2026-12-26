@@ -32,11 +32,7 @@ const OPPORTUNITY_MARKERS: &[&str] = &[
 
 /// Builds a structured daily intelligence brief across sessions, commitments,
 /// reply debt, opportunity radar, and redaction counts for the last `hours`.
-pub fn build_daily_brief(
-    conn: &Connection,
-    hours: i64,
-    scope: &AclScope,
-) -> Result<Value> {
+pub fn build_daily_brief(conn: &Connection, hours: i64, scope: &AclScope) -> Result<Value> {
     let eff_hours = match scope.max_lookback_hours {
         Some(m) => hours.min(m).max(1),
         None => hours.max(1),
@@ -79,8 +75,7 @@ pub fn build_daily_brief(
 
     for r in rows {
         let (event_id, event_type, source_id, occurred_at, title, text, payload_raw) = r?;
-        if !scope.allowed_types.iter().any(|t| t == &event_type)
-            || !scope.allows_source(&source_id)
+        if !scope.allowed_types.iter().any(|t| t == &event_type) || !scope.allows_source(&source_id)
         {
             continue;
         }
@@ -94,7 +89,11 @@ pub fn build_daily_brief(
         let dedup_sig = format!(
             "{}|{}",
             title.trim().to_ascii_lowercase(),
-            preview.chars().take(80).collect::<String>().to_ascii_lowercase()
+            preview
+                .chars()
+                .take(80)
+                .collect::<String>()
+                .to_ascii_lowercase()
         );
 
         if event_type == "commitment" {
@@ -141,8 +140,7 @@ pub fn build_daily_brief(
             }));
         }
 
-        if (source_id.starts_with("antigravity") || event_type == "artifact")
-            && shipped.len() < 10
+        if (source_id.starts_with("antigravity") || event_type == "artifact") && shipped.len() < 10
         {
             shipped.push(json!({
                 "event_id": event_id,
@@ -168,16 +166,39 @@ pub fn build_daily_brief(
 /// Renders the structured daily brief into clean, flat terminal-ready Markdown.
 pub fn format_brief_markdown(brief: &Value) -> String {
     let mut out = String::new();
-    let hrs = brief.get("window_hours").and_then(|v| v.as_i64()).unwrap_or(24);
-    let evs = brief.get("total_events").and_then(|v| v.as_i64()).unwrap_or(0);
-    let red = brief.get("total_redactions").and_then(|v| v.as_i64()).unwrap_or(0);
+    let hrs = brief
+        .get("window_hours")
+        .and_then(|v| v.as_i64())
+        .unwrap_or(24);
+    let evs = brief
+        .get("total_events")
+        .and_then(|v| v.as_i64())
+        .unwrap_or(0);
+    let red = brief
+        .get("total_redactions")
+        .and_then(|v| v.as_i64())
+        .unwrap_or(0);
     out.push_str(&format!("# Sidepipe Daily Brief (last {hrs}h)\n"));
-    out.push_str(&format!("Events captured: {evs} | Secrets/OTPs redacted: {red}\n\n"));
+    out.push_str(&format!(
+        "Events captured: {evs} | Secrets/OTPs redacted: {red}\n\n"
+    ));
 
     append_section(&mut out, "## Shipped & Active Work", brief.get("shipped"));
-    append_section(&mut out, "## Open Commitments", brief.get("open_commitments"));
-    append_section(&mut out, "## Reply Debt (Needs Response)", brief.get("reply_debt"));
-    append_section(&mut out, "## Opportunity Radar (Jobs / Grants / Hackathons)", brief.get("opportunities"));
+    append_section(
+        &mut out,
+        "## Open Commitments",
+        brief.get("open_commitments"),
+    );
+    append_section(
+        &mut out,
+        "## Reply Debt (Needs Response)",
+        brief.get("reply_debt"),
+    );
+    append_section(
+        &mut out,
+        "## Opportunity Radar (Jobs / Grants / Hackathons)",
+        brief.get("opportunities"),
+    );
     out
 }
 
@@ -222,21 +243,23 @@ mod tests {
             collected_at: ts,
             new_cursor: json!({}),
             dropped_noise_count: 0,
-            events: vec![
-                NormalizedEvent {
-                    dedup_key: "dk-opp-1".into(),
-                    event_type: EventType::Message,
-                    occurred_at: ts,
-                    title: "Dev Group".into(),
-                    search_text: "Hiring: Associate Engineer - Software Engineering. Can you send me your CV?".into(),
-                    retention_hint: None,
-                    entity_hints: vec![],
-                    payload: json!({"platform": "com.whatsapp", "direction": "inbound", "snippet": "hiring"}),
-                },
-            ],
+            events: vec![NormalizedEvent {
+                dedup_key: "dk-opp-1".into(),
+                event_type: EventType::Message,
+                occurred_at: ts,
+                title: "Dev Group".into(),
+                search_text:
+                    "Hiring: Associate Engineer - Software Engineering. Can you send me your CV?"
+                        .into(),
+                retention_hint: None,
+                entity_hints: vec![],
+                payload: json!({"platform": "com.whatsapp", "direction": "inbound", "snippet": "hiring"}),
+            }],
         };
         db.ingest_batch("dev-1", &batch).unwrap();
-        let brief = db.build_daily_brief(24, &AclScope::allow_all_local()).unwrap();
+        let brief = db
+            .build_daily_brief(24, &AclScope::allow_all_local())
+            .unwrap();
         assert_eq!(brief["opportunities"].as_array().unwrap().len(), 1);
         assert_eq!(brief["reply_debt"].as_array().unwrap().len(), 1);
     }
