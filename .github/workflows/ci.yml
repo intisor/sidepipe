@@ -1,0 +1,75 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  rust:
+    name: Rust (core + daemon)
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy, rustfmt
+      - uses: Swatinem/rust-cache@v2
+      - name: Check formatting
+        run: cargo fmt --all -- --check
+      - name: Run unit tests
+        run: cargo test --workspace
+      - name: Build release binary
+        run: cargo build --release --workspace
+
+  contracts:
+    name: Validate JSON & SQL contracts
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Validate schemas
+        run: |
+          python - <<'EOF'
+          import json, sqlite3, pathlib
+          for p in ("contracts/adapter-v1.schema.json", "contracts/mcp-tools.schema.json"):
+              json.loads(pathlib.Path(p).read_text(encoding="utf-8"))
+              print("OK:", p)
+          conn = sqlite3.connect(":memory:")
+          conn.executescript(pathlib.Path("contracts/schema.sql").read_text(encoding="utf-8"))
+          conn.close()
+          print("OK: contracts/schema.sql")
+          EOF
+
+  android:
+    name: Android Companion APK
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: android-actions/setup-android@v3
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "9.3.1"
+      - name: Assemble debug APK
+        working-directory: apps/sidepipe-android
+        run: gradle assembleDebug --no-daemon
+
+  ui:
+    name: Command Palette Frontend
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Build Vite frontend
+        working-directory: apps/sidepipe-ui
+        run: |
+          npm ci
+          npm run build
