@@ -1,0 +1,145 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://sidepipe.local/schemas/mcp-tools.schema.json",
+  "title": "Sidepipe Scoped MCP Tool Contracts (v0.1)",
+  "description": "Read-only MCP tool surface exposed by sidepiped on localhost or stdio. Every call is filtered through the caller's acl_tokens capability scope before returning results.",
+  "tools": [
+    {
+      "name": "search_context",
+      "description": "Search scrubbed cross-app and cross-device context events using FTS5 keyword search (and optional semantic reranking).",
+      "required_scope": "events:read (further restricted by token allowed_types_json, allowed_sources_json, and max_lookback_hours)",
+      "inputSchema": {
+        "type": "object",
+        "required": ["query"],
+        "additionalProperties": false,
+        "properties": {
+          "query": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 512,
+            "description": "Keyword or natural-language query."
+          },
+          "types": {
+            "type": "array",
+            "items": { "type": "string", "enum": ["visit", "message", "artifact", "action", "commitment"] },
+            "description": "Optional event type filter (intersected with token ACL)."
+          },
+          "since_iso": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Optional ISO-8601 lower time bound."
+          },
+          "until_iso": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Optional ISO-8601 upper time bound."
+          },
+          "limit": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 50,
+            "default": 15
+          }
+        }
+      },
+      "outputSchema": {
+        "type": "object",
+        "required": ["results", "truncated"],
+        "properties": {
+          "results": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["event_id", "event_type", "occurred_at", "title", "snippet", "source_id"],
+              "properties": {
+                "event_id": { "type": "string" },
+                "event_type": { "type": "string" },
+                "occurred_at": { "type": "string", "format": "date-time" },
+                "title": { "type": "string" },
+                "snippet": { "type": "string" },
+                "source_id": { "type": "string" },
+                "session_id": { "type": ["string", "null"] },
+                "score": { "type": "number" }
+              }
+            }
+          },
+          "truncated": { "type": "boolean" }
+        }
+      }
+    },
+    {
+      "name": "get_recent_sessions",
+      "description": "Return stitched cross-app work sessions from the last N hours, filtered by token ACL.",
+      "required_scope": "sessions:read",
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "hours": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 720,
+            "default": 24
+          },
+          "limit": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 50,
+            "default": 20
+          }
+        }
+      }
+    },
+    {
+      "name": "get_entity_timeline",
+      "description": "Return recent events associated with a canonical entity name or alias (e.g. email, GitHub handle, phone).",
+      "required_scope": "entities:read",
+      "inputSchema": {
+        "type": "object",
+        "required": ["entity_name_or_alias"],
+        "additionalProperties": false,
+        "properties": {
+          "entity_name_or_alias": {
+            "type": "string",
+            "minLength": 1
+          },
+          "limit": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 50,
+            "default": 20
+          }
+        }
+      }
+    },
+    {
+      "name": "list_open_commitments",
+      "description": "List open extracted commitments and follow-ups visible within the caller's ACL scope.",
+      "required_scope": "events:read (must include 'commitment' in allowed_types_json)",
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "limit": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 50,
+            "default": 25
+          }
+        }
+      }
+    }
+  ],
+  "default_acl_profiles": {
+    "ide_coding_agent": {
+      "allowed_types": ["visit", "artifact", "action"],
+      "allowed_sources": ["git_shell", "vscode_state", "chromium_history"],
+      "max_lookback_hours": 168
+    },
+    "personal_assistant": {
+      "allowed_types": ["visit", "message", "artifact", "action", "commitment"],
+      "allowed_sources": ["*"],
+      "max_lookback_hours": null
+    }
+  }
+}

@@ -1,0 +1,208 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://sidepipe.local/schemas/adapter-v1.schema.json",
+  "title": "Sidepipe AdapterV1 Contract",
+  "description": "Language-agnostic plugin specification for Sidepipe desktop and mobile harvesters. Adapters emit standardized event batches and cursor updates over stdout JSONL or local IPC.",
+  "oneOf": [
+    { "$ref": "#/$defs/AdapterManifest" },
+    { "$ref": "#/$defs/AdapterEmitBatch" }
+  ],
+  "$defs": {
+    "EventType": {
+      "type": "string",
+      "enum": ["visit", "message", "artifact", "action", "commitment"]
+    },
+    "RetentionTier": {
+      "type": "string",
+      "enum": ["ephemeral", "standard", "long_term"]
+    },
+    "Platform": {
+      "type": "string",
+      "enum": ["windows", "macos", "linux", "android", "ios"]
+    },
+    "AdapterManifest": {
+      "type": "object",
+      "required": [
+        "contract_version",
+        "adapter_id",
+        "version",
+        "display_name",
+        "platforms",
+        "event_types",
+        "read_mode",
+        "declared_paths",
+        "forbidden_paths"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "contract_version": { "const": "adapter-v1" },
+        "adapter_id": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_]{1,48}$"
+        },
+        "version": {
+          "type": "string",
+          "pattern": "^\\d+\\.\\d+\\.\\d+$"
+        },
+        "display_name": { "type": "string", "minLength": 1 },
+        "description": { "type": "string" },
+        "platforms": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": { "$ref": "#/$defs/Platform" }
+        },
+        "event_types": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": { "$ref": "#/$defs/EventType" }
+        },
+        "read_mode": {
+          "type": "string",
+          "enum": ["sqlite_snapshot", "file_watch", "log_tail", "os_stream", "command_hook"]
+        },
+        "poll_interval_sec": {
+          "type": "integer",
+          "minimum": 5,
+          "default": 60
+        },
+        "declared_paths": {
+          "type": "array",
+          "description": "Explicit file/folder/API scopes this adapter is allowed to read.",
+          "items": { "type": "string" }
+        },
+        "forbidden_paths": {
+          "type": "array",
+          "description": "Sensitive paths this adapter MUST NEVER access (e.g. Cookies, Login Data, Web Data).",
+          "items": { "type": "string" }
+        },
+        "requires_network": {
+          "type": "boolean",
+          "const": false
+        }
+      }
+    },
+    "AdapterEmitBatch": {
+      "type": "object",
+      "required": ["contract_version", "adapter_id", "source_id", "new_cursor", "events"],
+      "additionalProperties": false,
+      "properties": {
+        "contract_version": { "const": "adapter-v1" },
+        "adapter_id": { "type": "string" },
+        "source_id": { "type": "string" },
+        "collected_at": { "type": "integer", "description": "Unix epoch ms (UTC)" },
+        "new_cursor": {
+          "type": "object",
+          "description": "Opaque cursor persisted by sidepiped for incremental delta reads."
+        },
+        "dropped_noise_count": {
+          "type": "integer",
+          "minimum": 0,
+          "default": 0
+        },
+        "events": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/NormalizedEvent" }
+        }
+      }
+    },
+    "NormalizedEvent": {
+      "type": "object",
+      "required": ["dedup_key", "event_type", "occurred_at", "title", "search_text", "payload"],
+      "additionalProperties": false,
+      "properties": {
+        "dedup_key": {
+          "type": "string",
+          "minLength": 8,
+          "description": "Deterministic idempotency key (e.g. sha256(source_id + native_id + occurred_at))."
+        },
+        "event_type": { "$ref": "#/$defs/EventType" },
+        "occurred_at": { "type": "integer", "description": "Unix epoch ms (UTC)" },
+        "title": { "type": "string", "maxLength": 512 },
+        "search_text": { "type": "string", "maxLength": 16384 },
+        "retention_hint": { "$ref": "#/$defs/RetentionTier" },
+        "entity_hints": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["namespace", "value"],
+            "additionalProperties": false,
+            "properties": {
+              "namespace": { "type": "string" },
+              "value": { "type": "string" },
+              "display_name": { "type": "string" }
+            }
+          }
+        },
+        "payload": {
+          "oneOf": [
+            { "$ref": "#/$defs/VisitPayload" },
+            { "$ref": "#/$defs/MessagePayload" },
+            { "$ref": "#/$defs/ArtifactPayload" },
+            { "$ref": "#/$defs/ActionPayload" },
+            { "$ref": "#/$defs/CommitmentPayload" }
+          ]
+        }
+      }
+    },
+    "VisitPayload": {
+      "type": "object",
+      "required": ["url", "domain"],
+      "properties": {
+        "url": { "type": "string" },
+        "domain": { "type": "string" },
+        "referrer_url": { "type": ["string", "null"] },
+        "dwell_time_sec": { "type": ["integer", "null"], "minimum": 0 },
+        "browser": { "type": "string" }
+      }
+    },
+    "MessagePayload": {
+      "type": "object",
+      "required": ["platform", "direction", "snippet"],
+      "properties": {
+        "platform": { "type": "string" },
+        "thread_id": { "type": ["string", "null"] },
+        "sender_raw": { "type": ["string", "null"] },
+        "direction": { "type": "string", "enum": ["inbound", "outbound", "system"] },
+        "snippet": { "type": "string" },
+        "app_package": { "type": ["string", "null"] }
+      }
+    },
+    "ArtifactPayload": {
+      "type": "object",
+      "required": ["artifact_kind"],
+      "properties": {
+        "artifact_kind": { "type": "string", "enum": ["file", "screenshot", "pdf", "git_commit", "download"] },
+        "file_path": { "type": ["string", "null"] },
+        "mime_type": { "type": ["string", "null"] },
+        "source_url": { "type": ["string", "null"] },
+        "sha256": { "type": ["string", "null"] },
+        "repo_path": { "type": ["string", "null"] },
+        "commit_hash": { "type": ["string", "null"] },
+        "branch": { "type": ["string", "null"] }
+      }
+    },
+    "ActionPayload": {
+      "type": "object",
+      "required": ["app_name", "command_or_action"],
+      "properties": {
+        "app_name": { "type": "string" },
+        "command_or_action": { "type": "string" },
+        "workspace_path": { "type": ["string", "null"] },
+        "duration_sec": { "type": ["integer", "null"], "minimum": 0 },
+        "exit_code": { "type": ["integer", "null"] }
+      }
+    },
+    "CommitmentPayload": {
+      "type": "object",
+      "required": ["status"],
+      "properties": {
+        "source_event_id": { "type": ["string", "null"] },
+        "counterparty_raw": { "type": ["string", "null"] },
+        "due_hint": { "type": ["string", "null"] },
+        "status": { "type": "string", "enum": ["open", "done", "dismissed"] }
+      }
+    }
+  }
+}
