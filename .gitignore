@@ -1,0 +1,17 @@
+# Never commit keystores, credentials, local caches, or build artifacts
+*.keystore
+*.jks
+keystore.properties
+.env*
+.wrangler/
+target/
+target-next/
+apps/sidepipe-android/.gradle/
+apps/sidepipe-android/app/build/
+apps/sidepipe-android/local.properties
+apps/sidepipe-ui/node_modules/
+apps/sidepipe-ui/dist/
+apps/sidepipe-ui/src-tauri/target/
+apps/sidepipe-ui/src-tauri/target-next/
+apps/sidepipe-web/downloads/*.apk
+apps/contextsync/wrangler.toml
