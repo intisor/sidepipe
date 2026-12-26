@@ -1,8 +1,23 @@
+<p align="center">
+  <img src="./assets/hero-banner.svg" alt="Sidepipe — Local-First Context Engine & Zero-Trust MCP Memory Bus" width="100%" />
+</p>
+
+<p align="center">
+  <img src="https://img.shields.io/badge/Rust-2021-09090b?style=flat-square&labelColor=09090b&color=27272a" alt="Rust 2021" />
+  <img src="https://img.shields.io/badge/SQLite-WAL%20%2B%20FTS5-09090b?style=flat-square&labelColor=09090b&color=27272a" alt="SQLite WAL FTS5" />
+  <img src="https://img.shields.io/badge/License-Apache--2.0-09090b?style=flat-square&labelColor=09090b&color=22c55e" alt="Apache-2.0" />
+  <a href="https://intitech.dev/"><img src="https://img.shields.io/badge/Built%20by-INTITECH-09090b?style=flat-square&labelColor=09090b&color=27272a" alt="INTITECH" /></a>
+</p>
+
 # Sidepipe
 
 Local-first, cross-device context engine and zero-trust MCP memory bus built on the **Local-Exhaust Computing** paradigm.
 
-> **Status:** Spec, Contracts, Architecture Docs & v0.1 Rust workspace (`sidepipe-core` + `sidepiped`) written.
+> **Status:** Spec, Contracts, Architecture Docs & v0.1.0 Rust workspace (`crates/sidepipe-core` + `crates/sidepiped`) using `rusqlite 0.32` (bundled WAL + FTS5), `serde`, `regex`, `sha2`, `uuid`, `anyhow`, and `clap`.
+
+<p align="center">
+  <img src="./assets/architecture.svg" alt="Sidepipe Architecture" width="100%" />
+</p>
 
 ## Documentation & Contracts
 
