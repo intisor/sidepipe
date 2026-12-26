@@ -1,0 +1,21 @@
+[package]
+name = "sidepiped"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[[bin]]
+name = "sidepiped"
+path = "src/main.rs"
+
+[dependencies]
+sidepipe-core = { path = "../sidepipe-core" }
+rusqlite.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+sha2.workspace = true
+uuid.workspace = true
+anyhow.workspace = true
+clap.workspace = true
+aes-gcm = "0.10"
+base64 = "0.22"
