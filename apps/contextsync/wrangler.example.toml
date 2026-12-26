@@ -1,0 +1,12 @@
+name = "contextsync"
+main = "src/index.js"
+compatibility_date = "2026-12-01"
+
+# Uncomment and replace with your own Cloudflare domain to self-host:
+# routes = [
+#   { pattern = "sync.example.com", custom_domain = true }
+# ]
+
+[[kv_namespaces]]
+binding = "CONTEXTSYNC_KV"
+id = "REPLACE_WITH_YOUR_KV_NAMESPACE_ID"
