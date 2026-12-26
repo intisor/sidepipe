@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>sidepipe // command palette</title>
+  <style>
+    :root {
+      --bg: #f6f6f2;
+      --paper: #fffffe;
+      --ink: #111111;
+      --muted: #575750;
+      --line: #1a1a18;
+      --line-soft: #cfcfc6;
+      --accent: #0b5d3b;
+      --mono: ui-monospace, "Cascadia Mono", "SFMono-Regular", Menlo, Monaco, Consolas, monospace;
+    }
+    * { box-sizing: border-box; border-radius: 0 !important; }
+    body {
+      margin: 0;
+      font-family: var(--mono);
+      background: var(--bg);
+      color: var(--ink);
+      padding: 14px;
+      font-size: 13px;
+    }
+    .topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 2px solid var(--line);
+      padding-bottom: 8px;
+      margin-bottom: 12px;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .tabs { display: flex; gap: 14px; }
+    .tab { cursor: pointer; color: var(--muted); font-size: 12px; text-transform: uppercase; }
+    .tab.active { color: var(--ink); font-weight: 700; }
+    .tab.active::before { content: "> "; color: var(--accent); }
+    .btn {
+      padding: 5px 10px;
+      border: 1.5px solid var(--line);
+      background: var(--paper);
+      color: var(--ink);
+      font-family: var(--mono);
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .btn.primary { background: var(--ink); color: var(--paper); }
+    .btn:hover { background: var(--accent); border-color: var(--accent); color: var(--paper); }
+    input {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1.5px solid var(--line);
+      background: var(--paper);
+      color: var(--ink);
+      font-family: var(--mono);
+      font-size: 13px;
+      outline: none;
+      margin-bottom: 10px;
+    }
+    input:focus { border-color: var(--accent); }
+    .chips { display: flex; gap: 6px; margin-bottom: 12px; flex-wrap: wrap; }
+    .chip {
+      padding: 4px 9px;
+      border: 1px solid var(--line);
+      background: var(--paper);
+      color: var(--ink);
+      font-family: var(--mono);
+      font-size: 11px;
+      cursor: pointer;
+    }
+    .chip.active { background: var(--ink); color: var(--paper); }
+    .card {
+      padding: 10px 12px;
+      margin-bottom: 8px;
+      background: var(--paper);
+      border: 1px solid var(--line-soft);
+      border-left: 3px solid var(--line);
+    }
+    .title { font-weight: 700; font-size: 13px; }
+    .snippet { font-size: 12px; color: var(--muted); margin-top: 4px; white-space: pre-wrap; word-break: break-word; }
+    .meta { font-size: 11px; color: var(--accent); margin-top: 5px; display: flex; gap: 12px; flex-wrap: wrap; }
+    .row-actions { display: flex; gap: 8px; margin-top: 8px; flex-wrap: wrap; }
+    .stat-line { font-size: 12px; color: var(--ink); margin: 2px 0; }
+  </style>
+</head>
+<body>
+  <div class="topbar">
+    <div class="tabs">
+      <span class="tab active" data-tab="search">search</span>
+      <span class="tab" data-tab="brief">brief</span>
+      <span class="tab" data-tab="journal">journal</span>
+      <span class="tab" data-tab="sessions">sessions</span>
+      <span class="tab" data-tab="status">sync &amp; status</span>
+      <span class="tab" data-tab="privacy">privacy</span>
+    </div>
+    <button class="btn primary" id="quick-pull">pull phone now</button>
+  </div>
+
+  <div id="banner" style="display:none;margin-bottom:10px;" class="card"></div>
+
+  <div id="view-search">
+    <input id="query" placeholder="> search tabs, whatsapp, antigravity threads, powershell, commits..." autofocus />
+    <div class="chips">
+      <span class="chip active" data-type="">all</span>
+      <span class="chip" data-type="visit">visit</span>
+      <span class="chip" data-type="message">message</span>
+      <span class="chip" data-type="action">action</span>
+      <span class="chip" data-type="artifact">artifact</span>
+      <span class="chip" data-type="commitment">commitment</span>
+    </div>
+    <div id="results"></div>
+  </div>
+
+  <div id="view-brief" style="display:none;"></div>
+  <div id="view-journal" style="display:none;"></div>
+  <div id="view-sessions" style="display:none;"></div>
+  <div id="view-status" style="display:none;"></div>
+
+  <div id="view-privacy" style="display:none;">
+    <div class="card">
+      <div class="title">panic wipe</div>
+      <div class="snippet">purge recent events and orphaned sessions from local sqlite.</div>
+      <div class="row-actions">
+        <button class="btn" data-wipe="15">wipe 15m</button>
+        <button class="btn" data-wipe="60">wipe 1h</button>
+        <button class="btn" data-wipe="1440">wipe 24h</button>
+      </div>
+    </div>
+    <div class="card">
+      <div class="title">re-pair android phone (contextsync e2ee)</div>
+      <div class="snippet">generates a fresh sidepipe://pair link and copies it straight to your clipboard.</div>
+      <div class="row-actions">
+        <button class="btn primary" id="btn-pair">generate &amp; copy pairing link</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>
