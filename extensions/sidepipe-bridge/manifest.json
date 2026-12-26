@@ -1,0 +1,19 @@
+{
+  "manifest_version": 3,
+  "name": "Sidepipe Bridge",
+  "version": "0.1.0",
+  "description": "Defender-friendly local context bridge. Sends active tab visit metadata directly to sidepiped via Native Messaging (no cookies, passwords, or cloud uploads).",
+  "permissions": [
+    "tabs",
+    "nativeMessaging",
+    "storage",
+    "alarms"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "action": {
+    "default_title": "Sidepipe Bridge",
+    "default_popup": "popup.html"
+  }
+}

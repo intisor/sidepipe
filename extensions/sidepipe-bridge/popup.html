@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Sidepipe Bridge</title>
+  <style>
+    body {
+      font-family: system-ui, -apple-system, sans-serif;
+      width: 260px;
+      margin: 0;
+      padding: 12px;
+      background: #0f1115;
+      color: #e6e8ec;
+    }
+    h1 { font-size: 14px; margin: 0 0 8px; }
+    .row { display: flex; justify-content: space-between; align-items: center; margin: 8px 0; font-size: 12px; }
+    button {
+      width: 100%;
+      padding: 6px 10px;
+      margin-top: 8px;
+      border: 1px solid #2e3440;
+      background: #1b2029;
+      color: #e6e8ec;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+    button:hover { background: #262d3a; }
+    .muted { color: #8c95a6; font-size: 11px; margin-top: 8px; }
+    textarea {
+      width: 100%;
+      box-sizing: border-box;
+      margin-top: 4px;
+      background: #151921;
+      color: #e6e8ec;
+      border: 1px solid #2e3440;
+      border-radius: 4px;
+      padding: 4px;
+      font-size: 11px;
+    }
+  </style>
+</head>
+<body>
+  <h1>Sidepipe Bridge</h1>
+  <div class="row">
+    <span>Capture active tabs</span>
+    <input type="checkbox" id="enabled" />
+  </div>
+  <div class="row">
+    <span>Queued events</span>
+    <strong id="queued">0</strong>
+  </div>
+  <label class="row" style="margin-bottom:2px;">Blocked domains (one per line)</label>
+  <textarea id="blocked" rows="3" placeholder="bank.example"></textarea>
+  <button id="save">Save settings</button>
+  <button id="flush">Flush queue now</button>
+  <div class="muted" id="status">Local-only via Native Messaging.</div>
+  <script src="popup.js"></script>
+</body>
+</html>
