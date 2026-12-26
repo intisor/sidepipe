@@ -43,3 +43,8 @@ Local-first, cross-device context engine and zero-trust MCP memory bus built on 
 2. **Pre-ingestion scrubbing:** Secrets, OTPs, JWTs, API keys, and payment cards are redacted in memory before writing to SQLite.
 3. **Zero-trust agent bus:** Every MCP client gets a scoped capability token; coding agents do not see private chats by default.
 4. **Never touch credential vaults:** Browser `Cookies`, `Login Data`, and `Web Data` are strictly forbidden.
+
+
+---
+
+Built by [INTITECH](https://intitech.dev/) · [github.com/intisor](https://github.com/intisor)
