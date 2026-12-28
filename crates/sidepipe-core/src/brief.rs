@@ -72,6 +72,8 @@ pub fn build_daily_brief(conn: &Connection, hours: i64, scope: &AclScope) -> Res
     let mut shipped = Vec::new();
     let mut seen_reply = std::collections::HashSet::new();
     let mut seen_opp = std::collections::HashSet::new();
+    let mut seen_shipped = std::collections::HashSet::new();
+    let mut seen_commit = std::collections::HashSet::new();
 
     for r in rows {
         let (event_id, event_type, source_id, occurred_at, title, text, payload_raw) = r?;
@@ -101,7 +103,10 @@ pub fn build_daily_brief(conn: &Connection, hours: i64, scope: &AclScope) -> Res
                 .ok()
                 .and_then(|v| v.get("status").and_then(|s| s.as_str()).map(String::from))
                 .unwrap_or_else(|| "open".into());
-            if status == "open" && commitments.len() < 15 {
+            if status == "open"
+                && commitments.len() < 15
+                && seen_commit.insert(title.trim().to_ascii_lowercase())
+            {
                 commitments.push(json!({
                     "event_id": event_id,
                     "title": title,
@@ -140,7 +145,9 @@ pub fn build_daily_brief(conn: &Connection, hours: i64, scope: &AclScope) -> Res
             }));
         }
 
-        if (source_id.starts_with("antigravity") || event_type == "artifact") && shipped.len() < 10
+        if (source_id.starts_with("antigravity") || event_type == "artifact")
+            && shipped.len() < 10
+            && seen_shipped.insert(title.trim().to_ascii_lowercase())
         {
             shipped.push(json!({
                 "event_id": event_id,

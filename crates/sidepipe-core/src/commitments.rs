@@ -33,6 +33,18 @@ impl CommitmentExtractor {
         if !matches!(event.event_type, EventType::Message | EventType::Action) {
             return None;
         }
+        // Only extract self-commitments from outbound messages or actions — never random
+        // inbound group-chat quotes from other people saying "I will...".
+        if event.event_type == EventType::Message {
+            let dir = event
+                .payload
+                .get("direction")
+                .and_then(|v| v.as_str())
+                .unwrap_or("inbound");
+            if dir != "outbound" {
+                return None;
+            }
+        }
         // Skip noisy shell commands that just mention strings like "todo:"
         let hay = if !event.search_text.is_empty() {
             &event.search_text
@@ -96,5 +108,21 @@ mod tests {
             payload: json!({"url": "https://example.com", "domain": "example.com"}),
         };
         assert!(ex.extract("ev-2", &ev).is_none());
+    }
+
+    #[test]
+    fn ignores_inbound_group_chat_quotes() {
+        let ex = CommitmentExtractor::new();
+        let ev = NormalizedEvent {
+            dedup_key: "dk-msg-in-1".into(),
+            event_type: EventType::Message,
+            occurred_at: 1000,
+            title: "Group Chat".into(),
+            search_text: "I will build the next big thing".into(),
+            retention_hint: None,
+            entity_hints: vec![],
+            payload: json!({"platform": "com.whatsapp", "direction": "inbound", "snippet": "quote"}),
+        };
+        assert!(ex.extract("ev-3", &ev).is_none());
     }
 }

@@ -74,8 +74,11 @@ impl Scrubber {
         s = replace_and_count(&self.otp_re, &s, "[REDACTED_OTP]", &mut count);
 
         let card_replaced = self.card_candidate_re.replace_all(&s, |caps: &Captures| {
-            let candidate = &caps[0];
-            if passes_luhn(candidate) {
+            let m = caps.get(0).unwrap();
+            let candidate = m.as_str();
+            // Skip international phone numbers prefixed with '+' (e.g. +234...) that happen to pass Luhn.
+            let is_phone_prefixed = s[..m.start()].ends_with('+');
+            if !is_phone_prefixed && passes_luhn(candidate) {
                 count += 1;
                 "[REDACTED_CARD]".to_string()
             } else {
@@ -247,5 +250,15 @@ mod tests {
         assert!(out.contains("access_token=[REDACTED_SECRET]"), "got: {out}");
         assert!(!out.contains("my_super_secret_12345"));
         assert!(count >= 1);
+    }
+
+    #[test]
+    fn ignores_international_phone_numbers_for_luhn_card_check() {
+        let scrubber = Scrubber::new();
+        // 13-digit phone-like sequence that passes Luhn checksum.
+        let sample = "Reply from +2348031234565 confirmed";
+        let (out, count) = scrubber.scrub_text(sample);
+        assert_eq!(out, sample);
+        assert_eq!(count, 0);
     }
 }
